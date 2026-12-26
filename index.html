@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台灣主流營建股｜波段特性雷達與底部估值分析</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="hero-top">
+        <span class="badge">台股主流大型建商專區</span>
+        <span class="data-stamp">數據基準：2020–2026 歷年實際行情（截至 2026/12）</span>
+      </div>
+      <h1>營建股波段特性雷達</h1>
+      <p class="hero-sub">
+        專為「低點撿便宜、做年度波段」設計。精選 <strong>7 檔股本大、財務穩健的主流上市建商</strong>，用 <strong>P/B 股價淨值比、合約負債、歷年鐵板低點區間</strong> 取代失真的歷史本益比。
+      </p>
+
+      <div class="kpi-grid" id="kpiGrid">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Section 1: Mainstream Screener -->
+    <section class="panel" id="screenerSection">
+      <div class="panel-header">
+        <div>
+          <h2>一、主流大型營建股「底部安全雷達」</h2>
+          <p class="panel-desc">挑選股本 30 億～280 億以上的龍頭與集團股，降低小建商斷鏈與長期貼息風險。點擊任一檔可切換下方波段圖表。</p>
+        </div>
+        <div class="controls">
+          <div class="filter-pills" id="filterPills">
+            <button class="pill active" data-filter="all">全部 (7)</button>
+            <button class="pill" data-filter="lowPB">P/B &lt; 1 破淨值</button>
+            <button class="pill" data-filter="highYield">殖利率 ≥ 6%</button>
+            <button class="pill" data-filter="highContract">合約負債 &gt; 100%股本</button>
+            <button class="pill" data-filter="nearFloor">接近鐵板底</button>
+          </div>
+          <label class="sort-box">
+            <span>排序：</span>
+            <select id="sortSelect">
+              <option value="pbAsc">P/B 由低到高（最便宜）</option>
+              <option value="yieldDesc">現金殖利率由高到低</option>
+              <option value="floorAsc">距離鐵板底最近</option>
+              <option value="swingDesc">7 年平均波段由大到小</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="stock-cards" id="stockCards">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Section 2: Annual Swing Range Chart -->
+    <section class="panel" id="chartSection">
+      <div class="panel-header">
+        <div>
+          <h2>二、個股歷年波段區間與「鐵板底」分析（2020–2026）</h2>
+          <p class="panel-desc">每根柱狀代表該年度的「最低價 → 最高價」波段範圍；綠色陰影為近 7 年反覆築底的鐵板低點帶，虛線為近期股價。</p>
+        </div>
+      </div>
+
+      <div class="stock-tabs" id="stockTabs">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="chart-layout">
+        <div class="chart-box">
+          <div class="chart-title-row">
+            <h3 id="chartStockTitle">—</h3>
+            <div class="chart-legend">
+              <span><i class="dot dot-bar"></i>年度高低區間</span>
+              <span><i class="dot dot-floor"></i>鐵板低點帶</span>
+              <span><i class="dot dot-now"></i>近期股價</span>
+            </div>
+          </div>
+          <div class="svg-wrapper" id="swingChartContainer"></div>
+          <div class="chart-tooltip" id="chartTooltip" hidden></div>
+        </div>
+
+        <aside class="detail-sidebar" id="detailSidebar">
+          <!-- Populated by JS -->
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 3: P/E Trap Simulator + Seasonality -->
+    <section class="panel two-col-section">
+      <div class="sub-panel">
+        <h2>三、為什麼不能看歷史本益比？（互動模擬）</h2>
+        <p class="panel-desc">
+          營建股採「全部完工法」，點選不同階段，觀察<strong>本益比（P/E）如何誤導散戶</strong>，以及老手該看什麼。
+        </p>
+
+        <div class="cycle-steps" id="cycleSteps">
+          <button class="cycle-btn active" data-stage="0">1. 入帳空窗期（谷底）</button>
+          <button class="cycle-btn" data-stage="1">2. 預售熱銷期（醞釀）</button>
+          <button class="cycle-btn" data-stage="2">3. 大案交屋期（高峰）</button>
+          <button class="cycle-btn" data-stage="3">4. 利多出盡（回檔）</button>
+        </div>
+
+        <div class="cycle-card" id="cycleCard">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="sub-panel">
+        <h2>四、營建股一年四季「波段節奏」</h2>
+        <p class="panel-desc">搭配歷年除權息與交屋習慣，掌握比較容易出現「低點」與「起漲點」的月份。</p>
+
+        <div class="season-timeline">
+          <div class="season-item q1">
+            <div class="season-tag">Q1（1～3月）</div>
+            <div class="season-body">
+              <h4>高殖利率卡位波段</h4>
+              <p>財報空窗期＋市場提前估算去年 EPS 與配息，高殖利率建商容易率先發動春季攻勢。</p>
+            </div>
+          </div>
+          <div class="season-item q2">
+            <div class="season-tag">Q2（4～6月）</div>
+            <div class="season-body">
+              <h4>股利公布與除息前高檔</h4>
+              <p>董事會正式公布配息，高息題材進入高峰；若隔年缺新案接棒，容易在此提前見高點。</p>
+            </div>
+          </div>
+          <div class="season-item q3">
+            <div class="season-tag">Q3（7～9月）</div>
+            <div class="season-body">
+              <h4>除權息壓回＋容易見低點</h4>
+              <p>除息後股價往下跳空，加上傳統民俗月與政策面雜音，常出現年度相對便宜的撿貨區。</p>
+            </div>
+          </div>
+          <div class="season-item q4">
+            <div class="season-tag">Q4（10～12月）</div>
+            <div class="season-body">
+              <h4>年底交屋認列旺季</h4>
+              <p>建商習慣在 Q4～農曆年前衝刺完工交屋與年度結算，股價常提前 1～3 個月反應。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Margin of Safety & Phased Entry Calculator -->
+    <section class="panel" id="calcSection">
+      <div class="panel-header">
+        <div>
+          <h2>五、底部安全邊際與「分批承接」試算機</h2>
+          <p class="panel-desc">選一檔主流建商（或自訂數值），快速評估目前買進的 P/B 安全度、殖利率保護與 3 批分批佈局規劃。</p>
+        </div>
+      </div>
+
+      <div class="calc-grid">
+        <div class="calc-form">
+          <div class="form-row">
+            <label for="calcStock">帶入主流標的</label>
+            <select id="calcStock"></select>
+          </div>
+          <div class="form-row two">
+            <div>
+              <label for="calcPrice">預計買進價（元）</label>
+              <input type="number" id="calcPrice" step="0.5" min="1" />
+            </div>
+            <div>
+              <label for="calcNav">每股淨值（元）</label>
+              <input type="number" id="calcNav" step="0.5" min="1" />
+            </div>
+          </div>
+          <div class="form-row two">
+            <div>
+              <label for="calcDiv">預估現金股利（元）</label>
+              <input type="number" id="calcDiv" step="0.1" min="0" />
+            </div>
+            <div>
+              <label for="calcBudget">總投入預算（萬元）</label>
+              <input type="number" id="calcBudget" step="5" min="5" value="30" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="calcTargetSwing">預期波段反彈目標（%）<span id="calcTargetSwingVal">25%</span></label>
+            <input type="range" id="calcTargetSwing" min="10" max="60" step="5" value="25" />
+          </div>
+        </div>
+
+        <div class="calc-result" id="calcResult">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>⚠️ 免責聲明：本網頁數據係依據 2020–2026 年公開股市行情與 2026 Q3 財報資料整理，僅供產業特性研究與策略學習參考，不構成任何投資買賣建議。股市投資具政策與景氣波動風險，進場前請務必查核最新公開資訊觀測站公告。</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
