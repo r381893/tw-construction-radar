@@ -164,6 +164,39 @@
       <!-- Backtest Summary Metrics -->
       <div class="bt-metrics-grid" id="btMetricsGrid"></div>
 
+      <!-- Benchmark Comparison: vs 00631L (正二) + Blended Portfolio -->
+      <div class="bench-panel">
+        <div class="bench-header">
+          <div>
+            <h3>⚔️ 殘酷對決：營建股機械策略 vs 00631L（台灣50正2）vs 混搭組合</h3>
+            <p class="panel-desc">以 <strong>100 萬元初始資金</strong> 同步回測 2020–2026 真實週 K，直接對比「總報酬、年化報酬、最大回撤（腰斬風險）」與混搭效果。</p>
+          </div>
+          <div class="bench-controls">
+            <label class="bench-slider-wrap">
+              <span>混搭正二比例：<strong id="blendRatioVal">70% 正二 + 30% 營建</strong></span>
+              <input type="range" id="blendRatio" min="10" max="90" step="10" value="70" />
+            </label>
+            <label class="toggle-item"><input type="checkbox" id="blendRebal" checked /> 每年底自動再平衡</label>
+            <label class="toggle-item"><input type="checkbox" id="benchLogScale" /> 對數刻度 (Log)</label>
+          </div>
+        </div>
+
+        <div class="bench-cards" id="benchCards"></div>
+
+        <div class="bench-chart-box">
+          <div class="chart-title-row">
+            <h4 id="benchChartTitle" style="font-size:0.95rem;">100 萬元淨值成長曲線對比（2020–2026）</h4>
+            <div class="chart-legend">
+              <span><i class="dot" style="background:#c084fc;height:3px;width:14px;"></i>00631L 正二 (100%)</span>
+              <span><i class="dot" style="background:#38bdf8;height:3px;width:14px;"></i>混搭組合</span>
+              <span><i class="dot" style="background:#22c55e;height:3px;width:14px;"></i>營建股機械策略 (100%)</span>
+            </div>
+          </div>
+          <div class="svg-wrapper" id="benchChartContainer"></div>
+          <div class="chart-tooltip" id="benchTooltip" hidden></div>
+        </div>
+      </div>
+
       <!-- Two Tables: All-7 Live Scanner & Trade History -->
       <div class="bt-tables-grid">
         <div class="bt-table-card">

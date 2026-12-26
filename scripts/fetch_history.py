@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SYMBOLS = ["2501", "2520", "5534", "5522", "2542", "2548", "9945"]
+BENCHMARKS = ["00631L"]
 START_TS = int(datetime(2020, 1, 1, tzinfo=timezone.utc).timestamp())
 END_TS = int(datetime(2026, 12, 31, tzinfo=timezone.utc).timestamp())
 
@@ -63,12 +64,19 @@ def main():
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "interval": "1wk",
         "stocks": {},
+        "benchmarks": {},
     }
     for code in SYMBOLS:
         print(f"Fetching {code}.TW ...")
         data = fetch_symbol(code)
         print(f"  -> {len(data['bars'])} weekly bars, {len(data['dividends'])} dividends")
         output["stocks"][code] = data
+
+    for code in BENCHMARKS:
+        print(f"Fetching benchmark {code}.TW ...")
+        data = fetch_symbol(code)
+        print(f"  -> {len(data['bars'])} weekly bars, {len(data['dividends'])} dividends")
+        output["benchmarks"][code] = data
 
     OUT_PATH.write_text(json.dumps(output, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Saved to {OUT_PATH} ({OUT_PATH.stat().st_size / 1024:.1f} KB)")

@@ -4,6 +4,9 @@
 let HISTORY_DATA = null;
 let btStockCode = "2501";
 let btRangeYears = 0; // 0 = all (2020-2026), 3 = last 3y, 2 = last 2y
+let blendRatioPct = 70; // 70% 00631L + 30% construction strategy
+let blendAnnualRebal = true;
+let benchUseLog = false;
 
 const BT_STATE = {
   entryPosMax: 25,     // 52-week range position <= 25%
@@ -310,6 +313,7 @@ function runBacktest(stockHistory, params) {
     ind,
     trades,
     signals,
+    equityCurve,
     totalReturnPct,
     cagrPct,
     maxDD,
@@ -645,6 +649,196 @@ function renderBacktestSummary(res) {
     .join("");
 }
 
+function computeCurveStats(curve) {
+  const start = curve[0];
+  const end = curve[curve.length - 1];
+  const totalRet = ((end - start) / start) * 100;
+  const years = Math.max(1, curve.length / 52);
+  const cagr = (Math.pow(end / start, 1 / years) - 1) * 100;
+  let peak = curve[0];
+  let maxDD = 0;
+  for (let i = 0; i < curve.length; i++) {
+    if (curve[i] > peak) peak = curve[i];
+    const dd = ((curve[i] - peak) / peak) * 100;
+    if (dd < maxDD) maxDD = dd;
+  }
+  return { totalRet, cagr, maxDD, finalWan: (end / start) * 100 };
+}
+
+function renderBenchmarkComparison(stockRes) {
+  if (!HISTORY_DATA || !HISTORY_DATA.benchmarks || !HISTORY_DATA.benchmarks["00631L"]) return;
+  const s = STOCKS.find((x) => x.code === btStockCode);
+  const bBars = HISTORY_DATA.benchmarks["00631L"].bars;
+
+  // Align by date
+  const bMap = new Map(bBars.map((b) => [b.d, b.c]));
+  const alignedDates = [];
+  const stockEq = [];
+  const benchEq = [];
+
+  const firstBenchClose = bBars[0].c;
+  for (let i = 0; i < stockRes.bars.length; i++) {
+    const d = stockRes.bars[i].d;
+    const bc = bMap.get(d);
+    if (bc !== undefined) {
+      alignedDates.push(d);
+      // Normalize both to 100 (100萬)
+      stockEq.push((stockRes.equityCurve[i] / stockRes.equityCurve[0]) * 100);
+      benchEq.push((bc / firstBenchClose) * 100);
+    }
+  }
+
+  // Build blended portfolio (w = blendRatioPct/100 in 00631L, 1-w in construction strategy)
+  const wBench = blendRatioPct / 100;
+  const wStock = 1 - wBench;
+  const blendEq = [];
+  let partBench = 100 * wBench;
+  let partStock = 100 * wStock;
+  blendEq.push(100);
+
+  for (let i = 1; i < alignedDates.length; i++) {
+    partBench *= benchEq[i] / benchEq[i - 1];
+    partStock *= stockEq[i] / stockEq[i - 1];
+    const total = partBench + partStock;
+    // Annual rebalance at year boundary if enabled
+    if (blendAnnualRebal && alignedDates[i].slice(0, 4) !== alignedDates[i - 1].slice(0, 4)) {
+      partBench = total * wBench;
+      partStock = total * wStock;
+    }
+    blendEq.push(total);
+  }
+
+  const stBench = computeCurveStats(benchEq);
+  const stBlend = computeCurveStats(blendEq);
+  const stStock = computeCurveStats(stockEq);
+
+  document.getElementById("benchCards").innerHTML = `
+    <div class="bench-card p-purple">
+      <div class="b-title">🟣 00631L 正二（100% 買進持有）</div>
+      <div class="b-main" style="color:#c084fc">+${stBench.totalRet.toFixed(1)}%</div>
+      <div class="b-sub">
+        100萬 → <strong>${stBench.finalWan.toFixed(1)} 萬</strong>（年化 +${stBench.cagr.toFixed(1)}%）<br/>
+        最大回撤：<strong style="color:var(--red)">${stBench.maxDD.toFixed(1)}%</strong>（曾腰斬）
+      </div>
+    </div>
+    <div class="bench-card p-blue">
+      <div class="b-title">🔵 混搭（${blendRatioPct}% 正二 + ${100 - blendRatioPct}% ${s.name}機械）</div>
+      <div class="b-main" style="color:#38bdf8">+${stBlend.totalRet.toFixed(1)}%</div>
+      <div class="b-sub">
+        100萬 → <strong>${stBlend.finalWan.toFixed(1)} 萬</strong>（年化 +${stBlend.cagr.toFixed(1)}%）<br/>
+        最大回撤：<strong style="color:var(--amber)">${stBlend.maxDD.toFixed(1)}%</strong>${blendAnnualRebal ? "（含年底再平衡）" : "（無再平衡）"}
+      </div>
+    </div>
+    <div class="bench-card p-green">
+      <div class="b-title">🟢 ${s.code} ${s.name}（100% 機械波段含息）</div>
+      <div class="b-main" style="color:#22c55e">${stStock.totalRet >= 0 ? "+" : ""}${stStock.totalRet.toFixed(1)}%</div>
+      <div class="b-sub">
+        100萬 → <strong>${stStock.finalWan.toFixed(1)} 萬</strong>（年化 ${stStock.cagr >= 0 ? "+" : ""}${stStock.cagr.toFixed(1)}%）<br/>
+        最大回撤：<strong style="color:var(--green)">${stStock.maxDD.toFixed(1)}%</strong>（低波動防禦）
+      </div>
+    </div>`;
+
+  // Render SVG Equity Curve
+  const width = 940;
+  const height = 270;
+  const pad = { top: 20, right: 66, bottom: 32, left: 16 };
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+
+  const allVals = benchEq.concat(blendEq, stockEq);
+  const rawMin = Math.min(...allVals) * 0.92;
+  const rawMax = Math.max(...allVals) * 1.05;
+
+  const yMap = (v) => {
+    if (benchUseLog) {
+      const lMin = Math.log10(Math.max(10, rawMin));
+      const lMax = Math.log10(Math.max(11, rawMax));
+      return pad.top + ((lMax - Math.log10(Math.max(10, v))) / (lMax - lMin)) * plotH;
+    }
+    return pad.top + ((rawMax - v) / (rawMax - rawMin)) * plotH;
+  };
+  const xMap = (idx) => pad.left + (idx / (alignedDates.length - 1)) * plotW;
+
+  // Grid lines
+  let gridSvg = "";
+  const ticks = 4;
+  for (let k = 0; k <= ticks; k++) {
+    let val;
+    if (benchUseLog) {
+      const lMin = Math.log10(Math.max(10, rawMin));
+      const lMax = Math.log10(Math.max(11, rawMax));
+      val = Math.pow(10, lMin + ((lMax - lMin) * k) / ticks);
+    } else {
+      val = rawMin + ((rawMax - rawMin) * k) / ticks;
+    }
+    const y = yMap(val);
+    gridSvg += `
+      <line x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}" stroke="#1f2d47" stroke-dasharray="3,4" />
+      <text x="${width - pad.right + 6}" y="${y + 4}" fill="#94a3b8" font-size="10.5">${val.toFixed(0)}萬</text>`;
+  }
+
+  // Year markers
+  let yrSvg = "";
+  let lastYr = "";
+  for (let i = 0; i < alignedDates.length; i++) {
+    const yr = alignedDates[i].slice(0, 4);
+    if (yr !== lastYr) {
+      const x = xMap(i);
+      yrSvg += `
+        <line x1="${x}" y1="${pad.top}" x2="${x}" y2="${height - pad.bottom}" stroke="#1e293b" />
+        <text x="${x + 4}" y="${height - 10}" fill="#94a3b8" font-size="10.5" font-weight="700">${yr}</text>`;
+      lastYr = yr;
+    }
+  }
+
+  const toPts = (arr) => arr.map((v, i) => `${xMap(i).toFixed(1)},${yMap(v).toFixed(1)}`).join(" ");
+  const base100Y = yMap(100);
+
+  const container = document.getElementById("benchChartContainer");
+  container.innerHTML = `
+    <svg id="benchSvg" viewBox="0 0 ${width} ${height}" role="img" aria-label="淨值曲線對比圖">
+      ${yrSvg}
+      ${gridSvg}
+      <line x1="${pad.left}" y1="${base100Y}" x2="${width - pad.right}" y2="${base100Y}" stroke="#64748b" stroke-dasharray="5,4" opacity="0.6" />
+      <polyline fill="none" stroke="#c084fc" stroke-width="2.1" points="${toPts(benchEq)}" />
+      <polyline fill="none" stroke="#38bdf8" stroke-width="2.2" points="${toPts(blendEq)}" />
+      <polyline fill="none" stroke="#22c55e" stroke-width="2.1" points="${toPts(stockEq)}" />
+      <line id="benchCrossX" x1="0" y1="${pad.top}" x2="0" y2="${height - pad.bottom}" stroke="#94a3b8" stroke-dasharray="3,3" opacity="0" />
+      <rect id="benchOverlay" x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair;" />
+    </svg>`;
+
+  const svgEl = document.getElementById("benchSvg");
+  const overlay = document.getElementById("benchOverlay");
+  const crossX = document.getElementById("benchCrossX");
+  const tooltip = document.getElementById("benchTooltip");
+  const box = container.closest(".bench-chart-box");
+
+  overlay.addEventListener("mousemove", (e) => {
+    const r = svgEl.getBoundingClientRect();
+    const relX = ((e.clientX - r.left) / r.width) * width;
+    const idx = Math.max(0, Math.min(alignedDates.length - 1, Math.round(((relX - pad.left) / plotW) * (alignedDates.length - 1))));
+    const x = xMap(idx);
+    crossX.setAttribute("x1", x);
+    crossX.setAttribute("x2", x);
+    crossX.setAttribute("opacity", "0.75");
+
+    const boxR = box.getBoundingClientRect();
+    tooltip.hidden = false;
+    tooltip.innerHTML = `
+      <strong>${alignedDates[idx]}（初始 100 萬）</strong><br/>
+      <span style="color:#c084fc">● 00631L 正二：<strong>${benchEq[idx].toFixed(1)} 萬</strong></span><br/>
+      <span style="color:#38bdf8">● 混搭組合：<strong>${blendEq[idx].toFixed(1)} 萬</strong></span><br/>
+      <span style="color:#22c55e">● ${s.name}機械：<strong>${stockEq[idx].toFixed(1)} 萬</strong></span>`;
+    tooltip.style.left = `${Math.min(boxR.width - 210, Math.max(12, e.clientX - boxR.left + 14))}px`;
+    tooltip.style.top = `${Math.max(12, e.clientY - boxR.top - 84)}px`;
+  });
+
+  overlay.addEventListener("mouseleave", () => {
+    crossX.setAttribute("opacity", "0");
+    tooltip.hidden = true;
+  });
+}
+
 function renderAllBacktestViews() {
   if (!HISTORY_DATA) return;
   // Sync stock selector dropdown
@@ -655,6 +849,7 @@ function renderAllBacktestViews() {
   const res = runBacktest(HISTORY_DATA.stocks[btStockCode], BT_STATE);
   renderTechChart(res);
   renderBacktestSummary(res);
+  renderBenchmarkComparison(res);
 }
 
 function syncControlsFromState() {
@@ -728,6 +923,21 @@ async function initBacktestModule() {
   });
   document.getElementById("btUseStopLoss").addEventListener("change", (e) => {
     BT_STATE.useStopLoss = e.target.checked;
+    renderAllBacktestViews();
+  });
+
+  // Benchmark blend controls
+  document.getElementById("blendRatio").addEventListener("input", (e) => {
+    blendRatioPct = Number(e.target.value);
+    document.getElementById("blendRatioVal").textContent = `${blendRatioPct}% 正二 + ${100 - blendRatioPct}% 營建`;
+    renderAllBacktestViews();
+  });
+  document.getElementById("blendRebal").addEventListener("change", (e) => {
+    blendAnnualRebal = e.target.checked;
+    renderAllBacktestViews();
+  });
+  document.getElementById("benchLogScale").addEventListener("change", (e) => {
+    benchUseLog = e.target.checked;
     renderAllBacktestViews();
   });
 
