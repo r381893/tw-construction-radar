@@ -405,6 +405,10 @@ function selectStock(code) {
   renderTabs();
   renderSwingChart();
   renderDetailSidebar();
+  if (typeof renderAllBacktestViews === "function") {
+    btStockCode = code;
+    renderAllBacktestViews();
+  }
 }
 
 // Render SVG Range Chart

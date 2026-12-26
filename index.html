@@ -90,10 +90,131 @@
       </div>
     </section>
 
+    <!-- Section 2.5: Technical Chart & Mechanical Backtester -->
+    <section class="panel" id="backtestSection">
+      <div class="panel-header">
+        <div>
+          <h2>三、技術線圖（週 K）＋ 機械化策略回測引擎（2020–2026 真實數據）</h2>
+          <p class="panel-desc">
+            使用 2020–2026 真實週 K 線與歷年實際配息進行無未來函數（No-Lookahead）回測，將「跌到底再買、做波段停利」轉化為可重複執行的機械化規則。
+          </p>
+        </div>
+
+        <div class="controls">
+          <div class="filter-pills" id="btPresets">
+            <button class="pill active" data-preset="classic">🎯 經典波段（預設）</button>
+            <button class="pill" data-preset="conservative">🛡️ 極保守撿便宜</button>
+            <button class="pill" data-preset="bigWave">🚀 大波段吃魚身</button>
+          </div>
+          <div class="bt-top-right">
+            <label class="sort-box">
+              <span>檢視標的：</span>
+              <select id="btStockSelect"></select>
+            </label>
+            <div class="filter-pills" id="btRangeBtns">
+              <button class="pill active" data-years="0">全區間 7 年</button>
+              <button class="pill" data-years="3">近 3 年</button>
+              <button class="pill" data-years="2">近 2 年</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rule Builder -->
+      <div class="bt-rules-panel">
+        <div class="bt-rule-group">
+          <label>📥 買進條件 1：近 52 週區間低檔位階 <strong id="btEntryPosVal">≤ 25%</strong></label>
+          <input type="range" id="btEntryPos" min="5" max="45" step="5" value="25" />
+          <span class="rule-hint">數值越小代表跌越深才進場（0%＝創近一年新低）</span>
+        </div>
+        <div class="bt-rule-group">
+          <label>📥 買進條件 2：週 RSI(14) 超賣門檻 <strong id="btEntryRsiVal">≤ 45</strong></label>
+          <input type="range" id="btEntryRsi" min="30" max="60" step="1" value="45" />
+          <span class="rule-hint">需同時滿足位階低檔＋週 RSI 轉弱超賣才觸發買點</span>
+        </div>
+        <div class="bt-rule-group">
+          <label>📤 賣出條件：固定波段停利目標 <strong id="btTakeProfitVal">+22%</strong></label>
+          <input type="range" id="btTakeProfit" min="10" max="50" step="2" value="22" />
+          <span class="rule-hint">對應營建股常態年度 15%～35% 波段空間</span>
+        </div>
+        <div class="bt-rule-toggles">
+          <label class="toggle-item"><input type="checkbox" id="btUseScaleIn" checked /> 續跌 -8% 自動加碼第 2 批</label>
+          <label class="toggle-item"><input type="checkbox" id="btUseRsiExit" checked /> 週 RSI ≥ 72 且賺 ≥10% 提前鎖利</label>
+          <label class="toggle-item"><input type="checkbox" id="btIncludeDiv" checked /> 含息計算（計入真實除息股利）</label>
+          <label class="toggle-item"><input type="checkbox" id="btUseStopLoss" /> 啟用 -25% 強制停損</label>
+        </div>
+      </div>
+
+      <!-- Technical Chart -->
+      <div class="tech-chart-box">
+        <div class="chart-title-row">
+          <h3 id="techChartTitle">載入週 K 技術線圖中...</h3>
+          <div class="chart-legend">
+            <span><i class="dot" style="background:#fbbf24;height:3px;width:14px;"></i>10週均線</span>
+            <span><i class="dot" style="background:#38bdf8;height:3px;width:14px;"></i>30週均線</span>
+            <span><i class="dot dot-floor"></i>52週低檔買進帶</span>
+            <span><i class="dot" style="background:#22c55e;"></i>B 買進 / + 加碼</span>
+            <span><i class="dot" style="background:#f59e0b;"></i>S 停利賣出</span>
+          </div>
+        </div>
+        <div class="svg-wrapper" id="techChartContainer"></div>
+        <div class="chart-tooltip" id="techTooltip" hidden></div>
+      </div>
+
+      <!-- Backtest Summary Metrics -->
+      <div class="bt-metrics-grid" id="btMetricsGrid"></div>
+
+      <!-- Two Tables: All-7 Live Scanner & Trade History -->
+      <div class="bt-tables-grid">
+        <div class="bt-table-card">
+          <h3>🚦 7 檔主流建商「現在能不能買？」機械訊號總表</h3>
+          <p class="panel-desc" style="margin-bottom:10px;">點擊任一列可即時切換上方技術線圖與逐筆回測明細。</p>
+          <div class="table-scroll">
+            <table class="tranche-table">
+              <thead>
+                <tr>
+                  <th>標的</th>
+                  <th>最新收盤</th>
+                  <th>52週位階</th>
+                  <th>週RSI</th>
+                  <th>目前訊號</th>
+                  <th>7年回測</th>
+                  <th>勝率</th>
+                  <th>最大回撤</th>
+                </tr>
+              </thead>
+              <tbody id="scannerTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bt-table-card">
+          <h3>📜 個股 2020–2026 機械化逐筆交易明細</h3>
+          <p class="panel-desc" style="margin-bottom:10px;">完整列出每一次買進、加碼、領息與停利賣出紀錄。</p>
+          <div class="table-scroll">
+            <table class="tranche-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>買進日</th>
+                  <th>均價</th>
+                  <th>賣出日</th>
+                  <th>賣價</th>
+                  <th>領息</th>
+                  <th>單筆總報酬</th>
+                </tr>
+              </thead>
+              <tbody id="btTradesTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Section 3: P/E Trap Simulator + Seasonality -->
     <section class="panel two-col-section">
       <div class="sub-panel">
-        <h2>三、為什麼不能看歷史本益比？（互動模擬）</h2>
+        <h2>四、為什麼不能看歷史本益比？（互動模擬）</h2>
         <p class="panel-desc">
           營建股採「全部完工法」，點選不同階段，觀察<strong>本益比（P/E）如何誤導散戶</strong>，以及老手該看什麼。
         </p>
@@ -111,7 +232,7 @@
       </div>
 
       <div class="sub-panel">
-        <h2>四、營建股一年四季「波段節奏」</h2>
+        <h2>五、營建股一年四季「波段節奏」</h2>
         <p class="panel-desc">搭配歷年除權息與交屋習慣，掌握比較容易出現「低點」與「起漲點」的月份。</p>
 
         <div class="season-timeline">
@@ -151,7 +272,7 @@
     <section class="panel" id="calcSection">
       <div class="panel-header">
         <div>
-          <h2>五、底部安全邊際與「分批承接」試算機</h2>
+          <h2>六、底部安全邊際與「分批承接」試算機</h2>
           <p class="panel-desc">選一檔主流建商（或自訂數值），快速評估目前買進的 P/B 安全度、殖利率保護與 3 批分批佈局規劃。</p>
         </div>
       </div>
@@ -202,5 +323,6 @@
   </footer>
 
   <script src="app.js"></script>
+  <script src="backtest.js"></script>
 </body>
 </html>
